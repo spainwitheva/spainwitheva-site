@@ -116,6 +116,8 @@ export type TourPageData = {
   evaLines: string[];
   /** Absent when this tour has no confirmed guest quote. */
   quote?: TourQuote;
+  /** Short link to a Russian article about this tour. */
+  article?: { href: string; title: string };
   related: Array<{ href: string; title: string; meta: string }>;
 };
 
@@ -490,6 +492,10 @@ export const tourPages: TourPageData[] = [
       },
     ],
     evaLines: ["Я Ева, живу в Мадриде и этот выезд в Сеговию веду сама."],
+    article: {
+      href: "/stati/chto-posmotret-v-segovii-za-den/",
+      title: "Что посмотреть в Сеговии за один день",
+    },
     related: [
       {
         href: "/ekskursii/toledo/",

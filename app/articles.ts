@@ -231,6 +231,27 @@ export function articlesIndexJsonLd(articles: Article[]) {
   };
 }
 
+const FAQ_HEADING = "## Вопросы и ответы";
+
+/** FAQ blocks under «Вопросы и ответы»: a bold question, then the answer. */
+export function articleFaqs(body: string) {
+  const start = body.indexOf(FAQ_HEADING);
+  if (start === -1) return [];
+  const after = body.slice(start + FAQ_HEADING.length).replace(/^\n+/, "");
+  const nextHeading = after.search(/\n## /);
+  const section = (nextHeading === -1 ? after : after.slice(0, nextHeading)).trim();
+  const faqs: Array<{ question: string; answer: string }> = [];
+  for (const block of section.split(/\n{2,}/)) {
+    const match = /^\*\*(.+?)\*\*\s*\n+([\s\S]+)$/.exec(block.trim());
+    if (!match) continue;
+    faqs.push({
+      question: match[1].trim(),
+      answer: match[2].replace(/\s+/g, " ").trim(),
+    });
+  }
+  return faqs;
+}
+
 export function articleJsonLd(article: Article) {
   const url = `${SITE_ORIGIN}${articlePath(article.slug)}`;
   const node: Record<string, unknown> = {
@@ -251,19 +272,32 @@ export function articleJsonLd(article: Article) {
   };
   if (article.image) node.image = `${SITE_ORIGIN}${article.image.src}`;
 
+  const graph: Array<Record<string, unknown>> = [
+    node,
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Главная", item: `${SITE_ORIGIN}/` },
+        { "@type": "ListItem", position: 2, name: "Статьи", item: `${SITE_ORIGIN}/stati/` },
+        { "@type": "ListItem", position: 3, name: article.title, item: url },
+      ],
+    },
+  ];
+  const faqs = articleFaqs(article.body);
+  if (faqs.length > 0) {
+    graph.push({
+      "@type": "FAQPage",
+      mainEntity: faqs.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      })),
+    });
+  }
+
   return {
     "@context": "https://schema.org",
-    "@graph": [
-      node,
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Главная", item: `${SITE_ORIGIN}/` },
-          { "@type": "ListItem", position: 2, name: "Статьи", item: `${SITE_ORIGIN}/stati/` },
-          { "@type": "ListItem", position: 3, name: article.title, item: url },
-        ],
-      },
-    ],
+    "@graph": graph,
   };
 }
 

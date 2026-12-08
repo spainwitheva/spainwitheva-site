@@ -10,7 +10,7 @@ import {
 } from "../../../articles";
 import { whatsappMessages } from "../../../site-content";
 import { TourFooter, TourHeader } from "../../../tour-chrome";
-import { waLink } from "../../../tours-data";
+import { getTour, waLink } from "../../../tours-data";
 import { articleTourSlug, umamiWhatsapp } from "../../../umami";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -45,8 +45,9 @@ export default async function ArticlePage({ params }: Props) {
   const article = getArticle(slug);
   if (!article) notFound();
   const jsonLd = JSON.stringify(articleJsonLd(article)).replace(/</g, "\\u003c");
-  const wa = waLink(whatsappMessages.ru);
   const tour = articleTourSlug(article.slug);
+  const linkedTour = tour ? getTour(tour) : undefined;
+  const wa = waLink(tour === "segovia" && linkedTour ? linkedTour.waText : whatsappMessages.ru);
   const madridIntro = article.slug === MADRID_ARTICLE_SLUG ? splitIntro(article.body) : null;
 
   return (
