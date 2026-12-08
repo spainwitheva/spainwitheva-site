@@ -142,6 +142,11 @@ export function TourPageView({ tour }: { tour: TourPageData }) {
               <p key={line}>{line}</p>
             ))}
             <a href="/#about">Обо мне</a>
+            {tour.article ? (
+              <p>
+                Маршрут на один день: <a href={tour.article.href}>{tour.article.title}</a>
+              </p>
+            ) : null}
           </div>
         </section>
 

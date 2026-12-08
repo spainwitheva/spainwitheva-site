@@ -53,6 +53,7 @@ export function tourEventSlug(name: string) {
 export function articleTourSlug(slug: string) {
   if (slug.includes("toledo")) return "toledo";
   if (slug.includes("madrid")) return "madrid";
+  if (slug.includes("segov")) return "segovia";
   return undefined;
 }
 

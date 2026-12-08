@@ -240,7 +240,7 @@ await check("sitemap.xml", async () => {
     assert.ok(sitemap.includes(`href="${href}"`), `missing href ${href}`);
   }
   const blocks = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((match) => match[1]);
-  assert.equal(blocks.length, 16);
+  assert.equal(blocks.length, 17);
   const legalLocs = [
     "https://spainwitheva.com/pravovaya-informaciya/",
     "https://spainwitheva.com/uk/pravova-informatsiia/",
@@ -258,6 +258,7 @@ await check("sitemap.xml", async () => {
     "https://spainwitheva.com/stati/",
     "https://spainwitheva.com/stati/chto-posmotret-v-madride-za-1-2-dnya/",
     "https://spainwitheva.com/stati/chto-posmotret-v-toledo-za-den/",
+    "https://spainwitheva.com/stati/chto-posmotret-v-segovii-za-den/",
     "https://spainwitheva.com/poleznoe-dlya-poezdki/",
   ];
   for (const block of blocks) {
@@ -523,6 +524,8 @@ await check("tour pages", async () => {
   assert.equal(segoviaCrumbs.itemListElement[2].name, "Сеговия");
   assert.equal(segoviaCrumbs.itemListElement[2].item, segoviaCanonical);
   assert.equal(segoviaFaq.mainEntity.length, 4);
+  assert.ok(segovia.includes('href="/stati/chto-posmotret-v-segovii-za-den/"'));
+  assert.ok(segovia.includes("Что посмотреть в Сеговии за один день"));
   assert.ok(madrid.includes('href="/ekskursii/segovia/"'));
   assert.ok(toledo.includes('href="/ekskursii/segovia/"'));
 
@@ -785,6 +788,107 @@ await check("article pages", async () => {
   assert.ok(index.includes("/images/articles/toledo-alcazar-hill.webp"));
   assert.ok(index.includes(toledoHeroAlt));
   assert.ok(index.includes("18 ноября 2026"));
+
+  const segoviaArticle = await readFile(
+    path.join(root, "stati/chto-posmotret-v-segovii-za-den/index.html"),
+    "utf8",
+  );
+  const segoviaTitle = "Что посмотреть в Сеговии за один день: маршрут гида Евы";
+  const segoviaDescription =
+    "Маршрут по Сеговии на один день от гида Евы: Алькасар, собор, Дом с шипами, акведук, где попробовать кочинильо и как добраться из Мадрида.";
+  const segoviaCanonical = "https://spainwitheva.com/stati/chto-posmotret-v-segovii-za-den/";
+  const segoviaHero = "https://spainwitheva.com/images/articles/segovia-aqueduct.webp";
+  const segoviaHeroAlt = "Римский акведук в Сеговии, арки на фоне облачного неба";
+
+  assert.equal(decode(segoviaArticle.match(/<title>([^<]*)<\/title>/)[1]), segoviaTitle);
+  assert.equal(metaContent(segoviaArticle, "description", "name"), segoviaDescription);
+  const segoviaCanonicalLink = tags(segoviaArticle, "link").filter((item) => item.rel === "canonical");
+  assert.equal(segoviaCanonicalLink.length, 1);
+  assert.equal(segoviaCanonicalLink[0].href, segoviaCanonical);
+  assert.equal(metaContent(segoviaArticle, "og:title", "property"), segoviaTitle);
+  assert.equal(metaContent(segoviaArticle, "og:description", "property"), segoviaDescription);
+  assert.equal(metaContent(segoviaArticle, "og:url", "property"), segoviaCanonical);
+  assert.equal(metaContent(segoviaArticle, "og:type", "property"), "article");
+  assert.equal(metaContent(segoviaArticle, "og:image", "property"), segoviaHero);
+  assert.equal(metaContent(segoviaArticle, "og:image:alt", "property"), segoviaHeroAlt);
+  assert.match(segoviaArticle, /<html[^>]*\slang=["']ru["']/i);
+  assert.ok(segoviaArticle.includes("<h1>Что посмотреть в Сеговии за один день</h1>"));
+  assert.ok(segoviaArticle.includes('href="/ekskursii/segovia/"'));
+  assert.equal(segoviaArticle.includes('href="/ekskursii/segovia/" target='), false);
+  assert.ok(segoviaArticle.includes('href="/stati/chto-posmotret-v-toledo-za-den/"'));
+  assert.equal(segoviaArticle.includes('href="/stati/chto-posmotret-v-toledo-za-den/" target='), false);
+  assert.equal(segoviaArticle.includes("[ФОТО"), false);
+  assert.equal(segoviaArticle.includes("ЧЕРНОВИК"), false);
+  assert.equal(segoviaArticle.includes("лично с Евой +50 €"), false);
+  assert.equal(segoviaArticle.includes("+50 €"), false);
+  assert.equal(segoviaArticle.includes("Оскар"), false);
+  assert.equal(segoviaArticle.includes("evolet"), false);
+  assert.ok(segoviaArticle.includes("от 450 €"));
+  assert.ok(segoviaArticle.includes("Написать в WhatsApp"));
+  assert.ok(segoviaArticle.includes('class="tp-cta"'));
+  assert.ok(
+    segoviaArticle.includes(
+      encodeURIComponent("Привет! Хочу индивидуальную экскурсию в Сеговию из Мадрида. Дата: , нас будет: "),
+    ),
+  );
+  assert.ok(segoviaArticle.includes('data-umami-event="whatsapp"'));
+  assert.ok(segoviaArticle.includes('data-umami-event-place="article"'));
+  assert.ok(segoviaArticle.includes('data-umami-event-tour="segovia"'));
+  assert.ok(segoviaArticle.includes('loading="eager"'));
+  assert.ok(/fetchpriority="high"/i.test(segoviaArticle));
+  assert.equal((segoviaArticle.match(/loading="lazy"/g) || []).length, 5);
+  for (const [src, alt] of [
+    ["/images/articles/segovia-alcazar.webp", "Алькасар Сеговии на скале над деревьями, башни с остроконечными крышами"],
+    ["/images/articles/segovia-eva-wall.webp", "Ева на каменной стене с зубцами, за ней лесистые холмы под Сеговией"],
+    ["/images/articles/segovia-aqueduct-plaza.webp", "Римский акведук в Сеговии, два яруса арок и площадь с прохожими"],
+    ["/images/articles/segovia-cochinillo.webp", "Повара режут жареного молочного поросёнка (кочинильо) тарелкой в ресторане"],
+    ["/images/articles/segovia-lunch.webp", "Ева с друзьями за столом с вином и обедом в ресторане"],
+  ]) {
+    assert.ok(segoviaArticle.includes(src), src);
+    assert.ok(segoviaArticle.includes(`alt="${alt}"`), alt);
+    const file = path.join(root, src);
+    assert.ok(statSync(file).size < 150 * 1024, `${src} is ${statSync(file).size}`);
+  }
+  assert.ok(statSync(path.join(root, "/images/articles/segovia-aqueduct.webp")).size < 150 * 1024);
+  assert.ok(segoviaArticle.includes('width="1600"'));
+  assert.ok(segoviaArticle.includes('height="900"'));
+  assert.ok(segoviaArticle.includes("8 декабря 2026"));
+  assert.equal(segoviaArticle.includes("\u2014"), false);
+  assert.ok(segoviaArticle.includes("Mesón de Cándido"));
+  assert.ok(segoviaArticle.includes("моему другу, шефу"));
+
+  const segoviaGraph = jsonLdBlocks(segoviaArticle).find((block) => Array.isArray(block["@graph"]))["@graph"];
+  const segoviaLd = segoviaGraph.find((node) => node["@type"] === "Article");
+  const segoviaCrumbs = segoviaGraph.find((node) => node["@type"] === "BreadcrumbList");
+  const segoviaFaqLd = segoviaGraph.find((node) => node["@type"] === "FAQPage");
+  assert.equal(segoviaLd.headline, segoviaTitle);
+  assert.equal(segoviaLd.description, segoviaDescription);
+  assert.equal(segoviaLd.inLanguage, "ru");
+  assert.equal(segoviaLd.datePublished, "2026-12-08");
+  assert.equal(segoviaLd.dateModified, "2026-12-08");
+  assert.equal(segoviaLd.author.name, "Eva Sytina");
+  assert.equal(segoviaLd.publisher.name, "SpainWithEva");
+  assert.equal(segoviaLd.publisher.url, "https://spainwitheva.com/");
+  assert.equal(segoviaLd.image, segoviaHero);
+  assert.equal(segoviaLd.url, segoviaCanonical);
+  assert.equal(segoviaLd.mainEntityOfPage["@id"], segoviaCanonical);
+  assert.equal(segoviaCrumbs.itemListElement.length, 3);
+  assert.equal(segoviaCrumbs.itemListElement[2].name, "Что посмотреть в Сеговии за один день");
+  assert.equal(segoviaCrumbs.itemListElement[2].item, segoviaCanonical);
+  assert.equal(segoviaFaqLd.mainEntity.length, 5);
+  assert.equal(segoviaFaqLd.mainEntity[0].name, "Хватит ли одного дня на Сеговию?");
+  assert.equal(
+    segoviaFaqLd.mainEntity[4].acceptedAnswer.text,
+    "От 450 €, это услуги гида. Билеты на поезд или трансфер, вход в Алькасар, обед и вино оплачиваются отдельно.",
+  );
+  JSON.parse(segoviaArticle.match(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i)[1]);
+
+  assert.ok(index.includes("Что посмотреть в Сеговии за один день"));
+  assert.ok(index.includes(segoviaDescription));
+  assert.ok(index.includes('href="/stati/chto-posmotret-v-segovii-za-den/"'));
+  assert.ok(index.includes("/images/articles/segovia-aqueduct.webp"));
+  assert.ok(index.includes(segoviaHeroAlt));
+  assert.ok(index.includes("8 декабря 2026"));
 });
 
 await check("partners page", async () => {
@@ -971,6 +1075,7 @@ await check("page sizes", async () => {
     "stati/index.html",
     "stati/chto-posmotret-v-madride-za-1-2-dnya/index.html",
     "stati/chto-posmotret-v-toledo-za-den/index.html",
+    "stati/chto-posmotret-v-segovii-za-den/index.html",
     "poleznoe-dlya-poezdki/index.html",
   ];
   const report = {};
